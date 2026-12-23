@@ -42,7 +42,7 @@ main{padding-block:20px 48px}
 @media(min-width:640px){.lead .card:first-child{grid-column:span 2;grid-row:span 2}.lead .card:first-child strong{font-size:26px;font-weight:900}.lead .card:first-child em{font-size:clamp(26px,4vw,42px);padding-inline:36px}}
 h2{font-size:28px;font-weight:900;margin:48px 0 16px}
 .none{padding:48px 0;color:var(--soft)}
-footer{background:var(--sun);color:#24101f;padding-block:22px;font-size:14px}
+footer{background:var(--sun);color:#24101f;padding-block:22px;font-size:14px}footer a{color:inherit}
 dialog{width:min(920px,calc(100vw - 24px));max-height:94vh;border:0;border-radius:14px;padding:16px;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#24101fd9}
 #stage{position:relative;aspect-ratio:16/9;max-height:68vh;margin:auto;background:#000;border-radius:8px;overflow:hidden}
@@ -61,7 +61,7 @@ dialog::backdrop{background:#24101fd9}
 <div class="grid lead" id="list"></div><p class="none" id="none" hidden></p>
 <section id="must"><h2>必看影片</h2><div class="grid" id="pins"></div></section>
 </main>
-<footer id="foot"></footer>
+<footer><span id="foot"></span>　<a href="terms.html">服務條款</a>　<a href="privacy.html">隱私權政策</a></footer>
 <dialog id="dlg" aria-labelledby="name"><div id="stage"></div><h3 id="name"></h3><p id="note"></p>
 <div class="row"><a class="btn main" id="open" target="_blank" rel="noopener">到原平台觀看</a><button class="btn" id="undo">標為未看</button><button class="btn" id="close">關閉</button></div></dialog>
 <script>

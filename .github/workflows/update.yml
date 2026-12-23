@@ -19,7 +19,7 @@ jobs:
           git config user.email github-actions@users.noreply.github.com
           git add videos.json thumbs
           git diff --cached --quiet || { git commit -m "更新影片清單"; git push; }
-      - run: mkdir _site && cp -r index.html videos.json thumbs _site/
+      - run: mkdir _site && cp -r *.html videos.json thumbs _site/
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
   deploy:
