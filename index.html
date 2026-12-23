@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>觀音山 吉祥洲</title>
+<meta name="claude:search" content="A personal video hub that gathers one creator's videos on one page. Visitors switch between unwatched and watched, search titles and open a video in a pop-up. Bright yellow header and large poster cards showing recent uploads. Also known as a video gallery, link page or channel wall.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#24101f);--ink:light-dark(#24101f,#fff3ea);--soft:light-dark(#6b5566,#cdb3c4);--line:light-dark(#e6dce3,#4b2c43);--sun:#ffd21f;--hot:#d6153f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header,main,footer{padding-inline:max(16px,calc(50vw - 600px))}
+header{background:var(--sun);color:#24101f;padding-block:24px 0}
+h1{font-size:clamp(32px,6vw,48px);font-weight:900;line-height:1.1;margin:0}
+header p{margin:6px 0 18px}
+button,input,.btn{font:inherit;color:inherit;min-height:44px}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.tabs{display:flex;gap:4px}
+.tabs button{padding:10px 20px;font-weight:700;border-radius:10px 10px 0 0}
+.tabs [aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.tabs b{color:var(--hot);margin-left:6px}
+.tabs [aria-pressed=true] b{color:light-dark(#d6153f,#ffd21f)}
+main{padding-block:20px 48px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.tools input{flex:1 1 200px;font-size:16px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:0 14px;border-radius:10px;border:2px solid var(--line)}
+.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:26px 20px}
+.card{display:block;align-self:start;width:100%;padding:0;text-align:left}
+.pic{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#4b2c43}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pic img.fit{object-fit:contain}
+.pic img.back{opacity:.4;transform:scale(1.1)}
+.pic i{position:absolute;right:10px;bottom:10px;background:var(--hot);color:#fff;font-style:normal;font-size:14px;font-weight:700;padding:3px 10px;border-radius:6px}
+.pic em{position:absolute;inset:0;display:flex;align-items:center;padding:20px 24px 44px;background:var(--sun);color:#24101f;font-style:normal;font-weight:900;font-size:20px;line-height:1.35}
+.card strong{display:block;margin-top:10px;font-size:17px;line-height:1.4}
+.card small{font-size:14px;color:var(--soft)}
+.card:hover strong{text-decoration:underline}
+@media(min-width:640px){.lead .card:first-child{grid-column:span 2;grid-row:span 2}.lead .card:first-child strong{font-size:26px;font-weight:900}.lead .card:first-child em{font-size:clamp(26px,4vw,42px);padding-inline:36px}}
+h2{font-size:28px;font-weight:900;margin:48px 0 16px}
+.none{padding:48px 0;color:var(--soft)}
+footer{background:var(--sun);color:#24101f;padding-block:22px;font-size:14px}
+dialog{width:min(920px,calc(100vw - 24px));max-height:94vh;border:0;border-radius:14px;padding:16px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#24101fd9}
+#stage{position:relative;aspect-ratio:16/9;max-height:68vh;margin:auto;background:#000;border-radius:8px;overflow:hidden}
+#stage .sub{margin:0;padding:24px;display:flex;align-items:center;color:#fff}
+#stage.tall{aspect-ratio:9/16;height:68vh;max-width:100%}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+#name{font-size:20px;margin:14px 0 4px}#note{margin:0 0 12px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;padding:0 16px;border-radius:10px;border:2px solid var(--line);text-decoration:none}
+.btn.main{background:var(--hot);border-color:var(--hot);color:#fff}
+</style></head><body>
+<header><h1 id="title">觀音山 吉祥洲</h1><p id="info">載入中</p>
+<div class="tabs"><button id="t-new" aria-pressed="true">新片未看<b id="n-new"></b></button><button id="t-old" aria-pressed="false">已觀看<b id="n-old"></b></button></div></header>
+<main>
+<div class="tools"><input id="q" type="search" placeholder="搜尋影片標題" aria-label="搜尋影片標題"><div class="chips" id="chips"></div></div>
+<div class="grid lead" id="list"></div><p class="none" id="none" hidden></p>
+<section id="must"><h2>必看影片</h2><div class="grid" id="pins"></div></section>
+</main>
+<footer id="foot"></footer>
+<dialog id="dlg" aria-labelledby="name"><div id="stage"></div><h3 id="name"></h3><p id="note"></p>
+<div class="row"><a class="btn main" id="open" target="_blank" rel="noopener">到原平台觀看</a><button class="btn" id="undo">標為未看</button><button class="btn" id="close">關閉</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='watched-v1';
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let seen=new Set(),all=[],preview=false,tab='new',kind='全部',now=null;
+try{seen=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...seen]))}catch{}};
+const day=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Taipei'})};
+const web=u=>/^https:\/\//.test(u||'')?u:'';
+const tag=v=>v.platform==='tiktok'?'TikTok':v.kind==='short'?'Shorts':'YouTube';
+const card=v=>{
+  const pic=el('span',{className:'pic'});
+  // 存在 thumbs/ 的直式封面完整顯示；YouTube 封面自帶黑邊，直接裁滿
+  const tall=v.kind==='short'&&(v.thumb||'').startsWith('thumbs/');
+  if(tall)pic.append(el('img',{src:v.thumb,alt:'',className:'back'}));
+  if(v.thumb)pic.append(el('img',{src:v.thumb,alt:'',loading:'lazy',className:tall?'fit':''}));
+  if(!v.thumb)pic.append(el('em',{textContent:v.title}));
+  pic.append(el('i',{textContent:tag(v)}));
+  const b=el('button',{className:'card'},pic,el('strong',{textContent:v.title}),el('small',{textContent:[v.channel,day(v.date)].filter(Boolean).join('，')}));
+  b.onclick=()=>play(v);return b};
+function play(v){
+  now=v;seen.add(v.id);save();
+  const id=encodeURIComponent(v.videoId||''),s=$('stage');
+  s.className=v.kind==='short'?'tall':'';
+  const src=!id||preview?'':v.platform==='tiktok'?`https://www.tiktok.com/player/v1/${id}`:`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`;
+  s.replaceChildren(src?el('iframe',{src,title:v.title,allow:'autoplay; encrypted-media; fullscreen; picture-in-picture',referrerPolicy:'strict-origin-when-cross-origin'}):v.thumb?el('img',{src:v.thumb,alt:''}):el('p',{className:'sub',textContent:'預覽頁無法直接播放，請按下方按鈕到 TikTok 觀看。'}));
+  $('name').textContent=v.title;$('note').textContent=day(v.date);
+  $('open').hidden=!web(v.url);if(web(v.url))$('open').href=v.url;
+  $('dlg').showModal();draw()}
+function draw(){
+  const q=$('q').value.trim().toLowerCase(),old=all.filter(v=>seen.has(v.id)).length;
+  $('n-new').textContent=all.length-old;$('n-old').textContent=old;
+  $('t-new').ariaPressed=tab==='new';$('t-old').ariaPressed=tab==='old';
+  const hit=v=>(kind==='全部'||tag(v)===kind)&&v.title.toLowerCase().includes(q);
+  const l=all.filter(v=>seen.has(v.id)===(tab==='old')&&hit(v));
+  $('list').replaceChildren(...l.map(card));
+  $('none').hidden=!!l.length;$('none').textContent=q||kind!=='全部'?'沒有符合的影片，換個關鍵字或分類試試。':tab==='old'?'還沒有看過的影片，點一支開始看吧。':all.length?'新片都看完了。':'最近沒有新影片。';
+  const p=all.filter(v=>v.pinned&&hit(v));$('must').hidden=!p.length;$('pins').replaceChildren(...p.map(card));
+  const c=['全部',...new Set(all.map(tag))];
+  $('chips').hidden=c.length<3;$('chips').replaceChildren(...c.map(k=>{const b=el('button',{textContent:k,ariaPressed:k===kind});b.onclick=()=>{kind=k;draw()};return b}))}
+$('t-new').onclick=()=>{tab='new';draw()};$('t-old').onclick=()=>{tab='old';draw()};$('q').oninput=draw;
+$('close').onclick=()=>$('dlg').close();$('undo').onclick=()=>{seen.delete(now.id);save();$('dlg').close();draw()};
+$('dlg').onclose=()=>$('stage').replaceChildren();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+fetch('videos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  preview=!!d.preview;const from=d.days?Date.now()-d.days*864e5:0;
+  all=d.videos.filter(v=>v.pinned||new Date(v.date)>=from).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  $('title').textContent=document.title=d.title;
+  $('info').textContent=`${d.days?`最近 ${d.days} 天`:'共'} ${all.length} 支影片，${day(d.updated)}更新`;
+  $('foot').textContent='© '+new Date().getFullYear()+' '+d.title;draw()
+}).catch(()=>{$('info').textContent='影片清單載入失敗，請重新整理。'})
+}
+</script></body></html>

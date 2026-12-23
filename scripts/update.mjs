@@ -1,0 +1,92 @@
+// 讀 config.json，抓影片資料，寫入 videos.json。需要 Node 20 以上，不用安裝套件。
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+
+const read = async f => JSON.parse(await readFile(f, 'utf8'));
+const cfg = await read('config.json');
+const old = await read('videos.json').catch(() => ({ videos: [] }));
+const known = new Map(old.videos.map(v => [v.id, v]));
+let failed = 0;
+
+const get = async url => {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r;
+};
+const attempt = async (name, fn) => {
+  try { await fn(); } catch (e) { failed++; console.error(`::warning::${name} 失敗：${e.message}`); }
+};
+const plain = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+
+// YouTube：公開 RSS 只有最新 15 支，舊影片靠 videos.json 累積保留。
+for (const id of cfg.youtubeChannelIds ?? []) await attempt(`YouTube ${id}`, async () => {
+  const xml = await (await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(id)}`)).text();
+  for (const [, e] of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
+    const pick = re => plain(e.match(re)?.[1] ?? '');
+    const videoId = pick(/<yt:videoId>([\w-]+)</);
+    if (!videoId) continue;
+    const url = pick(/<link rel="alternate" href="([^"]+)"/);
+    known.set(`yt-${videoId}`, {
+      id: `yt-${videoId}`, videoId, platform: 'youtube', kind: url.includes('/shorts/') ? 'short' : 'long',
+      title: pick(/<title>([\s\S]*?)<\/title>/), channel: pick(/<name>([\s\S]*?)<\/name>/),
+      date: pick(/<published>([^<]+)</), url: url || `https://www.youtube.com/watch?v=${videoId}`,
+      thumb: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    });
+  }
+});
+
+// 從 TikTok 的長說明取出適合當標題的一句
+const headline = desc => {
+  const s = (desc.includes('▌') ? desc.split('▌')[1] : desc).split(/🎬|▸|https?:|#|\n/)[0].trim();
+  if (!s) return 'TikTok 影片';
+  if (s.length <= 60) return s;
+  const cut = s.slice(0, 60).match(/^.*[。！？]/)?.[0];
+  return cut || s.slice(0, 58) + '…';
+};
+const saveCover = async (videoId, url) => {
+  await mkdir('thumbs', { recursive: true });
+  const r = await get(url);
+  const ext = { 'image/png': 'png', 'image/webp': 'webp' }[r.headers.get('content-type')] ?? 'jpg';
+  const f = `thumbs/tt-${videoId}.${ext}`;
+  await writeFile(f, Buffer.from(await r.arrayBuffer())); // 封面網址會過期，所以存成檔案
+  return f;
+};
+const addTikTok = (videoId, user, title, channel) => known.set(`tt-${videoId}`, {
+  id: `tt-${videoId}`, videoId, platform: 'tiktok', kind: 'short', title, channel,
+  // 影片編號裡的時間是上傳時間，排程影片會差很多天，所以用第一次看到的時間當上架時間
+  date: new Date().toISOString(), url: `https://www.tiktok.com/@${user}/video/${videoId}`, thumb: '',
+});
+
+// TikTok 帳號：公開的嵌入頁會列出最新 10 支，由新到舊。
+for (const user of cfg.tiktokAccounts ?? []) await attempt(`TikTok @${user}`, async () => {
+  const path = `/embed/@${user}`;
+  const html = await (await get(`https://www.tiktok.com${path}`)).text();
+  const json = html.match(/<script id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  const page = json && JSON.parse(json).source?.data?.[path];
+  if (!page?.videoList?.length) throw new Error('嵌入頁沒有影片清單');
+  // 圖文貼文沒有播放網址；如果全部都沒有，就代表這個判斷失效，不過濾
+  let list = page.videoList;
+  if (!cfg.includePhotos && list.some(v => v.playAddr)) list = list.filter(v => v.playAddr);
+  // 只有排在第一支已知影片前面的才是新片，後面的都是舊片
+  const first = list.findIndex(v => known.has(`tt-${v.id}`));
+  for (const v of first < 0 ? list : list.slice(0, first)) addTikTok(v.id, user, headline(v.desc ?? ''), page.userInfo?.nickname ?? user);
+  for (const v of list) {
+    const k = known.get(`tt-${v.id}`);
+    if (k && !k.thumb && v.coverUrl) await attempt(`封面 ${v.id}`, async () => { k.thumb = await saveCover(v.id, v.coverUrl); });
+  }
+});
+
+// 手動補的 TikTok 影片網址
+for (const url of cfg.tiktokVideoUrls ?? []) await attempt(`TikTok ${url}`, async () => {
+  const [, user, videoId] = url.match(/@([\w.]+)\/video\/(\d+)/) ?? [];
+  if (!videoId) throw new Error('網址要像 https://www.tiktok.com/@帳號/video/數字');
+  if (known.has(`tt-${videoId}`)) return;
+  const d = await (await get(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`)).json();
+  addTikTok(videoId, user, headline(d.title ?? ''), d.author_name ?? user);
+  if (d.thumbnail_url) known.get(`tt-${videoId}`).thumb = await saveCover(videoId, d.thumbnail_url);
+});
+
+if (!known.size) { console.log('沒有抓到影片，保留原本的 videos.json'); process.exit(failed ? 1 : 0); }
+const videos = [...known.values()].map(v => ({ ...v, pinned: (cfg.pinned ?? []).includes(v.videoId) }))
+  .sort((a, b) => new Date(b.date) - new Date(a.date));
+await writeFile('videos.json', JSON.stringify({ title: cfg.title, days: cfg.days, updated: new Date().toISOString(), videos }, null, 1));
+console.log(`完成：${videos.length} 支影片，${failed} 個來源失敗`);
