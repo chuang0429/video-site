@@ -1,5 +1,6 @@
 // 讀 config.json，抓影片資料，寫入 videos.json。需要 Node 20 以上，不用安裝套件。
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { listVideos } from './tiktok-api.mjs';
 
 const read = async f => JSON.parse(await readFile(f, 'utf8'));
 const cfg = await read('config.json');
@@ -62,8 +63,30 @@ const addTikTok = (videoId, user, title, channel) => known.set(`tt-${videoId}`, 
   date: new Date().toISOString(), url: `https://www.tiktok.com/@${user}/video/${videoId}`, thumb: '',
 });
 
-// TikTok 帳號：公開的嵌入頁會列出最新 10 支，由新到舊。
-for (const user of cfg.tiktokAccounts ?? []) await attempt(`TikTok @${user}`, async () => {
+// TikTok 官方 API：有授權就用它，上架時間也以它為準。只適用第一個帳號。
+const owner = cfg.tiktokAccounts?.[0];
+let official = false;
+try {
+  const list = owner ? await listVideos() : null;
+  for (const v of list ?? []) {
+    if (!cfg.includePhotos && !v.duration) continue; // 圖文貼文沒有長度
+    const id = `tt-${v.id}`, date = new Date(v.create_time * 1000);
+    const before = known.get(id);
+    const recent = !cfg.days || Date.now() - date < cfg.days * 864e5;
+    if (!before && !recent) continue;
+    addTikTok(v.id, owner, headline(v.video_description || v.title || ''), before?.channel ?? cfg.title);
+    const k = Object.assign(known.get(id), { date: date.toISOString(), thumb: before?.thumb ?? '' });
+    if (!k.thumb && recent && v.cover_image_url) await attempt(`封面 ${v.id}`, async () => { k.thumb = await saveCover(v.id, v.cover_image_url); });
+  }
+  official = !!list;
+  if (official) console.log(`TikTok 官方 API：讀到 ${list.length} 則`);
+} catch (e) {
+  if (process.env.TIKTOK_CODE) { console.error(`::error::授權沒有完成：${e.message}`); process.exit(1); }
+  console.error(`::warning::TikTok 官方 API 失敗，改用公開嵌入頁：${e.message}`);
+}
+
+// TikTok 帳號（備援）：公開的嵌入頁會列出最新 10 支，由新到舊。
+for (const user of (cfg.tiktokAccounts ?? []).filter(u => !(official && u === owner))) await attempt(`TikTok @${user}`, async () => {
   const path = `/embed/@${user}`;
   const html = await (await get(`https://www.tiktok.com${path}`)).text();
   const json = html.match(/<script id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/)?.[1];

@@ -57,6 +57,8 @@ dialog::backdrop{background:#24101fd9}
 <header><h1 id="title">觀音山 吉祥洲</h1><p id="info">載入中</p>
 <div class="tabs"><button id="t-new" aria-pressed="true">新片未看<b id="n-new"></b></button><button id="t-old" aria-pressed="false">已觀看<b id="n-old"></b></button></div></header>
 <main>
+<section id="auth" hidden><h2 id="auth-t">TikTok 授權碼</h2><p>這是給網站管理者用的。複製授權碼，貼到 GitHub 的 Run workflow 欄位，幾分鐘內有效。</p>
+<div class="tools"><input id="code" readonly aria-label="授權碼"><button class="btn main" id="copy">複製授權碼</button><a class="btn" href="https://github.com/chuang0429/video-site/actions/workflows/update.yml">前往 GitHub</a></div></section>
 <div class="tools"><input id="q" type="search" placeholder="搜尋影片標題" aria-label="搜尋影片標題"><div class="chips" id="chips"></div></div>
 <div class="grid lead" id="list"></div><p class="none" id="none" hidden></p>
 <section id="must"><h2>必看影片</h2><div class="grid" id="pins"></div></section>
@@ -107,6 +109,12 @@ function draw(){
 $('t-new').onclick=()=>{tab='new';draw()};$('t-old').onclick=()=>{tab='old';draw()};$('q').oninput=draw;
 $('close').onclick=()=>$('dlg').close();$('undo').onclick=()=>{seen.delete(now.id);save();$('dlg').close();draw()};
 $('dlg').onclose=()=>$('stage').replaceChildren();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+const p=new URLSearchParams(location.search);
+if(p.has('code')||p.has('error')){
+  $('auth').hidden=false;$('code').value=p.get('code')||'';
+  if(!p.has('code')){$('auth-t').textContent='TikTok 授權沒有成功';$('code').value=p.get('error_description')||p.get('error');$('copy').hidden=true}
+  $('copy').onclick=()=>navigator.clipboard.writeText($('code').value).then(()=>{$('copy').textContent='已複製'}).catch(()=>$('code').select());
+  history.replaceState(null,'',location.pathname)}
 fetch('videos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   preview=!!d.preview;const from=d.days?Date.now()-d.days*864e5:0;
   all=d.videos.filter(v=>v.pinned||new Date(v.date)>=from).sort((a,b)=>new Date(b.date)-new Date(a.date));
