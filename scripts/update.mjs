@@ -7,8 +7,14 @@ const old = await read('videos.json').catch(() => ({ videos: [] }));
 const known = new Map(old.videos.map(v => [v.id, v]));
 let failed = 0;
 
-const get = async url => {
+const get = async (url, retries = 2) => {
   const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (r.status === 429 && retries > 0) { // 對方要求放慢：照它說的時間等，最多 2 分鐘
+    const wait = Math.min(Number(r.headers.get('retry-after')) || 45, 120);
+    console.log(`被限流，${wait} 秒後重試`);
+    await new Promise(ok => setTimeout(ok, wait * 1000));
+    return get(url, retries - 1);
+  }
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r;
 };
@@ -88,5 +94,5 @@ for (const url of cfg.tiktokVideoUrls ?? []) await attempt(`TikTok ${url}`, asyn
 if (!known.size) { console.log('沒有抓到影片，保留原本的 videos.json'); process.exit(failed ? 1 : 0); }
 const videos = [...known.values()].map(v => ({ ...v, pinned: (cfg.pinned ?? []).includes(v.videoId) }))
   .sort((a, b) => new Date(b.date) - new Date(a.date));
-await writeFile('videos.json', JSON.stringify({ title: cfg.title, days: cfg.days, updated: new Date().toISOString(), videos }, null, 1));
+await writeFile('videos.json', JSON.stringify({ title: cfg.title, days: cfg.days, updated: failed && old.updated ? old.updated : new Date().toISOString(), videos }, null, 1));
 console.log(`完成：${videos.length} 支影片，${failed} 個來源失敗`);
