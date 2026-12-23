@@ -8,7 +8,6 @@ concurrency: { group: site, cancel-in-progress: false }
 jobs:
   site:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,5 +22,10 @@ jobs:
       - run: mkdir _site && cp -r index.html videos.json thumbs _site/
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
       - id: d
         uses: actions/deploy-pages@v4
