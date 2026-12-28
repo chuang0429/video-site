@@ -76,6 +76,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...seen]))}catch{}}
 const day=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',timeZone:'Asia/Taipei'})};
 const web=u=>/^https:\/\//.test(u||'')?u:'';
 const tag=v=>v.platform==='tiktok'?'TikTok':v.kind==='short'?'Shorts':'YouTube';
+// 只有一個頻道時照平台分類，多個頻道時照頻道分類
+const group=v=>new Set(all.map(x=>x.channel)).size>1?v.channel:tag(v);
 const card=v=>{
   const pic=el('span',{className:'pic'});
   // 存在 thumbs/ 的直式封面完整顯示；YouTube 封面自帶黑邊，直接裁滿
@@ -99,12 +101,12 @@ function draw(){
   const q=$('q').value.trim().toLowerCase(),old=all.filter(v=>seen.has(v.id)).length;
   $('n-new').textContent=all.length-old;$('n-old').textContent=old;
   $('t-new').ariaPressed=tab==='new';$('t-old').ariaPressed=tab==='old';
-  const hit=v=>(kind==='全部'||tag(v)===kind)&&v.title.toLowerCase().includes(q);
+  const hit=v=>(kind==='全部'||group(v)===kind)&&v.title.toLowerCase().includes(q);
   const l=all.filter(v=>seen.has(v.id)===(tab==='old')&&hit(v));
   $('list').replaceChildren(...l.map(card));
   $('none').hidden=!!l.length;$('none').textContent=q||kind!=='全部'?'沒有符合的影片，換個關鍵字或分類試試。':tab==='old'?'還沒有看過的影片，點一支開始看吧。':all.length?'新片都看完了。':'最近沒有新影片。';
   const p=all.filter(v=>v.pinned&&hit(v));$('must').hidden=!p.length;$('pins').replaceChildren(...p.map(card));
-  const c=['全部',...new Set(all.map(tag))];
+  const c=['全部',...new Set(all.map(group))];
   $('chips').hidden=c.length<3;$('chips').replaceChildren(...c.map(k=>{const b=el('button',{textContent:k,ariaPressed:k===kind});b.onclick=()=>{kind=k;draw()};return b}))}
 $('t-new').onclick=()=>{tab='new';draw()};$('t-old').onclick=()=>{tab='old';draw()};$('q').oninput=draw;
 $('close').onclick=()=>$('dlg').close();$('undo').onclick=()=>{seen.delete(now.id);save();$('dlg').close();draw()};

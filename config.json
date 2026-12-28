@@ -2,6 +2,10 @@
   "title": "觀音山 吉祥洲",
   "days": 7,
   "tiktokAccounts": ["dabeifazang"],
+  "rssFeeds": [
+    "https://rss.app/feeds/zWNUwqRQBiFcLV8Z.xml",
+    "https://rss.app/feeds/ieLsslnxZmrC66LB.xml"
+  ],
   "includePhotos": false,
   "tiktokVideoUrls": [],
   "youtubeChannelIds": [],
