@@ -63,6 +63,31 @@ const addTikTok = (videoId, user, title, channel) => known.set(`tt-${videoId}`, 
   date: new Date().toISOString(), url: `https://www.tiktok.com/@${user}/video/${videoId}`, thumb: '',
 });
 
+// RSS（rss.app 產生的 TikTok 帳號 feed）：上架時間準確，封面網址幾天就過期，所以一樣存檔。
+for (const feed of cfg.rssFeeds ?? []) await attempt(`RSS ${feed}`, async () => {
+  const xml = await (await get(feed)).text();
+  const text = (part, tag) => {
+    const raw = part.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] ?? '';
+    const cdata = raw.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/)?.[1];
+    return (cdata ?? plain(raw)).trim();
+  };
+  const channel = text(xml, 'title').replace(/\s*(\(@[\w.]+\).*|\| TikTok)$/, '');
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1]);
+  if (!items.length) throw new Error('裡面沒有影片');
+  for (const item of items) {
+    const [, user, videoId] = text(item, 'link').match(/^https:\/\/www\.tiktok\.com\/@([\w.]+)\/video\/(\d+)/) ?? [];
+    const date = new Date(text(item, 'pubDate'));
+    if (!videoId || isNaN(date)) continue;
+    const cover = plain(item.match(/<media:content[^>]*\surl="([^"]+)"/)?.[1] ?? '');
+    if (!cfg.includePhotos && cover.includes('photomode')) continue; // 圖文貼文
+    const id = `tt-${videoId}`, before = known.get(id);
+    if (!before && cfg.days && Date.now() - date > cfg.days * 864e5) continue;
+    addTikTok(videoId, user, headline(text(item, 'title')), channel);
+    const k = Object.assign(known.get(id), { date: date.toISOString(), thumb: before?.thumb ?? '' });
+    if (!k.thumb && cover) await attempt(`封面 ${videoId}`, async () => { k.thumb = await saveCover(videoId, cover); });
+  }
+});
+
 // TikTok 官方 API：有授權就用它，上架時間也以它為準。只適用第一個帳號。
 const owner = cfg.tiktokAccounts?.[0];
 let official = false;
