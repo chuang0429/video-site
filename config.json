@@ -5,10 +5,14 @@
     "dabeifazang"
   ],
   "rssFeeds": [
-    "https://raw.githubusercontent.com/chuang0429/tiktok-rss/main/dabeifazang.xml"
+    "https://raw.githubusercontent.com/chuang0429/tiktok-rss/main/dabeifazang.xml",
+    "https://raw.githubusercontent.com/chuang0429/tiktok-rss/main/taragys.xml",
+    "https://raw.githubusercontent.com/chuang0429/tiktok-rss/main/lungdurinpoche.xml"
   ],
   "channelNames": {
-    "dabeifazang": "觀音山 吉祥洲"
+    "dabeifazang": "觀音山 吉祥洲",
+    "taragys": "般若月-可以勇敢可以美麗",
+    "lungdurinpoche": "龍德上師"
   },
   "includePhotos": false,
   "tiktokVideoUrls": [],
