@@ -64,6 +64,7 @@ const addTikTok = (videoId, user, title, channel) => known.set(`tt-${videoId}`, 
 });
 
 // RSS（tiktok-rss 儲存庫每小時產生的 TikTok 帳號 feed）：上架時間準確，封面網址幾天就過期，所以一樣存檔。
+const covered = new Set(); // RSS 已經讀到的帳號，不用再打擾 TikTok
 for (const feed of cfg.rssFeeds ?? []) await attempt(`RSS ${feed}`, async () => {
   const xml = await (await get(feed)).text();
   const text = (part, tag) => {
@@ -78,6 +79,7 @@ for (const feed of cfg.rssFeeds ?? []) await attempt(`RSS ${feed}`, async () => 
     const [, user, videoId] = text(item, 'link').match(/^https:\/\/www\.tiktok\.com\/@([\w.]+)\/video\/(\d+)/) ?? [];
     const date = new Date(text(item, 'pubDate'));
     if (!videoId || isNaN(date)) continue;
+    covered.add(user);
     const cover = plain(item.match(/<media:content[^>]*\surl="([^"]+)"/)?.[1] ?? '');
     if (!cfg.includePhotos && cover.includes('photomode')) continue; // 圖文貼文
     const id = `tt-${videoId}`, before = known.get(id);
@@ -111,7 +113,7 @@ try {
 }
 
 // TikTok 帳號（備援）：公開的嵌入頁會列出最新 10 支，由新到舊。
-for (const user of (cfg.tiktokAccounts ?? []).filter(u => !(official && u === owner))) await attempt(`TikTok @${user}`, async () => {
+for (const user of (cfg.tiktokAccounts ?? []).filter(u => !covered.has(u) && !(official && u === owner))) await attempt(`TikTok @${user}`, async () => {
   const path = `/embed/@${user}`;
   const html = await (await get(`https://www.tiktok.com${path}`)).text();
   const json = html.match(/<script id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
