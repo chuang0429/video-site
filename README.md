@@ -11,7 +11,8 @@
 - `title`：網站名稱
 - `days`：只顯示最近幾天的影片。填 `0` 就是全部顯示
 - `tiktokAccounts`：TikTok 帳號，不含 `@`
-- `rssFeeds`：rss.app 產生的 TikTok 帳號 RSS 網址
+- `rssFeeds`：TikTok 帳號的 RSS 網址，來自 `tiktok-rss` 儲存庫
+- `channelNames`：帳號在網站上顯示的名稱
 - `includePhotos`：要不要連圖文貼文也放進來
 - `tiktokVideoUrls`：手動補影片用，例如 `https://www.tiktok.com/@帳號/video/數字`
 - `youtubeChannelIds`：YouTube 頻道 ID，`UC` 開頭

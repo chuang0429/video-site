@@ -5,8 +5,11 @@
     "dabeifazang"
   ],
   "rssFeeds": [
-    "https://rss.app/feeds/7Sz1w7EECI8ZOCwj.xml"
+    "https://raw.githubusercontent.com/chuang0429/tiktok-rss/main/dabeifazang.xml"
   ],
+  "channelNames": {
+    "dabeifazang": "觀音山 吉祥洲"
+  },
   "includePhotos": false,
   "tiktokVideoUrls": [],
   "youtubeChannelIds": [],
